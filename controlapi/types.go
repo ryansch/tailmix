@@ -47,6 +47,8 @@ type Profile struct {
 	Removed                bool                    `json:"removed"`
 	AcceptAllRoutes        bool                    `json:"acceptAllRoutes"`
 	AcceptAllDNSRoutes     bool                    `json:"acceptAllDnsRoutes"`
+	RoutesInEffect         bool                    `json:"routesInEffect"`     // effective IP || DNS accept-all
+	Location               *ProfileLocation        `json:"location,omitempty"` // set only when Enabled
 	RuntimeState           string                  `json:"runtimeState"`
 	BackendState           string                  `json:"backendState,omitempty"`
 	MagicDNSSuffix         string                  `json:"magicDnsSuffix,omitempty"`
@@ -60,6 +62,30 @@ type Profile struct {
 	AvailableDNSRoutes     []AvailableDNSRoute     `json:"availableDnsRoutes,omitempty"`
 	AvailableSearchDomains []AvailableSearchDomain `json:"availableSearchDomains,omitempty"`
 	LastError              string                  `json:"lastError,omitempty"`
+}
+
+// ProfileLocation reports a profile's location-aware routing: whether the
+// daemon can detect the network, whether the profile opted in, the current
+// location and any manual override.
+type ProfileLocation struct {
+	Supported        bool     `json:"supported"`
+	Enabled          bool     `json:"enabled"`
+	Current          string   `json:"current"`            // "home" | "away" | "unknown"
+	Override         string   `json:"override,omitempty"` // "on" | "off"
+	HomeNetworks     []string `json:"homeNetworks,omitempty"`
+	NetworkAvailable bool     `json:"networkAvailable"` // a gateway is seen now
+	OnHomeNetwork    bool     `json:"onHomeNetwork"`    // a seen gateway is in HomeNetworks
+}
+
+// SetLocationRequest turns location-aware routing on or off for a profile.
+type SetLocationRequest struct {
+	Enabled bool `json:"enabled"`
+}
+
+// SetLocationOverrideRequest forces a profile's routes "on" or "off"
+// regardless of its location.
+type SetLocationOverrideRequest struct {
+	Routes string `json:"routes"`
 }
 
 // ApplyWireGuardRequest is the transient local-control request used to apply a

@@ -26,6 +26,8 @@ func equalProfile(a, b Profile) bool {
 	if a.WireGuard != nil && b.WireGuard != nil {
 		wireguardEqual = a.WireGuard.Equal(*b.WireGuard)
 	}
+	locationEqual := a.Location.Equal(b.Location)
 	a.WireGuard, b.WireGuard = nil, nil
-	return a == b && wireguardEqual
+	a.Location, b.Location = nil, nil
+	return a == b && wireguardEqual && locationEqual
 }

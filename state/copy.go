@@ -9,6 +9,7 @@ func Clone(st State) State {
 			cfg := st.Profiles[i].WireGuard.Clone()
 			st.Profiles[i].WireGuard = &cfg
 		}
+		st.Profiles[i].Location = st.Profiles[i].Location.Clone()
 	}
 	st.Leases = append([]EffectiveLease(nil), st.Leases...)
 	st.IPRouteBindings = append([]IPRouteBinding(nil), st.IPRouteBindings...)
