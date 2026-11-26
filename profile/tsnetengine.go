@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	tailmixdns "github.com/maisem/tailmix/dns"
 	"github.com/maisem/tailmix/tsnet"
@@ -306,6 +307,7 @@ func projectTSNetStatus(cfg TSNetConfig, st *ipnstate.Status, prefs ipn.PrefsVie
 		return dnsRoutes[i].Source < dnsRoutes[j].Source
 	})
 	sort.Strings(searchDomains)
+	keyExpiry, keyExpired := keyExpiryState(st, time.Now())
 	return Status{
 		ProfileID:       cfg.ProfileID,
 		Alias:           cfg.Alias,
@@ -325,6 +327,9 @@ func projectTSNetStatus(cfg TSNetConfig, st *ipnstate.Status, prefs ipn.PrefsVie
 		SearchDomains:   searchDomains,
 		RouteAll:        routeAll,
 		ExitNodeID:      exitNodeID,
+		KeyExpiry:       keyExpiry,
+		KeyExpired:      keyExpired,
+		HaveNodeKey:     st.HaveNodeKey,
 	}
 }
 
@@ -395,6 +400,19 @@ func (e *TSNetEngine) SetExitNodeIP(ctx context.Context, peerIP netip.Addr) erro
 	}
 	_, err = lc.EditPrefs(ctx, exitNodePrefs(peerIP))
 	return err
+}
+
+// StartLogin starts an interactive login, so the backend reports a new sign-in
+// link.
+func (e *TSNetEngine) StartLogin(ctx context.Context) error {
+	if e.server == nil {
+		return fmt.Errorf("tsnet server is not started")
+	}
+	lc, err := e.server.LocalClient()
+	if err != nil {
+		return err
+	}
+	return lc.StartLoginInteractive(ctx)
 }
 
 func exitNodePrefs(peerIP netip.Addr) *ipn.MaskedPrefs {

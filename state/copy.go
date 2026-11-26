@@ -10,6 +10,10 @@ func Clone(st State) State {
 			st.Profiles[i].WireGuard = &cfg
 		}
 		st.Profiles[i].Location = st.Profiles[i].Location.Clone()
+		if t := st.Profiles[i].LastKeyExpiry; t != nil {
+			expiry := *t
+			st.Profiles[i].LastKeyExpiry = &expiry
+		}
 	}
 	st.Leases = append([]EffectiveLease(nil), st.Leases...)
 	st.IPRouteBindings = append([]IPRouteBinding(nil), st.IPRouteBindings...)

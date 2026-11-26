@@ -62,10 +62,11 @@ type daemonConfig struct {
 }
 
 type managedProfile struct {
-	runtime     runtimeProfile
-	cancel      context.CancelFunc
-	status      tailmixprofile.Status
-	statusFresh bool
+	runtime      runtimeProfile
+	cancel       context.CancelFunc
+	status       tailmixprofile.Status
+	statusFresh  bool
+	loginStarted bool // a sign-in was started this NeedsLogin episode
 }
 
 type runtimeUpdate struct {
@@ -111,6 +112,7 @@ type supervisor struct {
 	eventRevision  uint64
 	eventChanged   chan struct{}
 	eventDigest    [32]byte
+	loginStarts    sync.WaitGroup // running sign-in starts; see startPendingLoginsLocked
 
 	// Network location; see location.go. seenGateways is guarded by mu.
 	locationTracker     *netlocation.Tracker
@@ -532,6 +534,7 @@ func (s *supervisor) reconcileLocked() (err error) {
 		}
 	}()
 	observedStatuses := s.statusesLocked()
+	s.startPendingLoginsLocked(observedStatuses)
 	if err := s.setRoutePreferencesLocked(); err != nil {
 		return err
 	}
@@ -674,6 +677,7 @@ func (s *supervisor) statusesLocked() []tailmixprofile.Status {
 		}
 	}
 	sort.Slice(statuses, func(i, j int) bool { return statuses[i].ProfileID < statuses[j].ProfileID })
+	s.recordKeyExpiriesLocked()
 	return statuses
 }
 
@@ -845,6 +849,7 @@ func (s *supervisor) projectProfileLocked(configured state.Profile) controlapi.P
 		result.PeerCount = status.PeerCount
 		result.ShieldsUp = status.ShieldsUp
 		result.AuthURL = status.AuthURL
+		result.KeyExpiry, result.KeyExpired = projectKeyExpiry(status, configured.LastKeyExpiry, s.now())
 		if engineApplyDegraded(managed.runtime.Engine) {
 			result.RuntimeState = "error"
 		} else if status.BackendState == "Running" {

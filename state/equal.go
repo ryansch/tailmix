@@ -27,7 +27,12 @@ func equalProfile(a, b Profile) bool {
 		wireguardEqual = a.WireGuard.Equal(*b.WireGuard)
 	}
 	locationEqual := a.Location.Equal(b.Location)
+	expiryEqual := a.LastKeyExpiry == b.LastKeyExpiry
+	if a.LastKeyExpiry != nil && b.LastKeyExpiry != nil {
+		expiryEqual = a.LastKeyExpiry.Equal(*b.LastKeyExpiry)
+	}
 	a.WireGuard, b.WireGuard = nil, nil
 	a.Location, b.Location = nil, nil
-	return a == b && wireguardEqual && locationEqual
+	a.LastKeyExpiry, b.LastKeyExpiry = nil, nil
+	return a == b && wireguardEqual && locationEqual && expiryEqual
 }
